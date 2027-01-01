@@ -7,7 +7,7 @@ import numpy as np
 import sherpa_onnx as s
 
 p = Path(sys.argv[1])
-d = Path("speech")
+d = Path("spoken")
 d.mkdir(exist_ok=True)
 v = s.OfflineTtsVitsModelConfig(
     model=str(next(p.glob("*.onnx"))),

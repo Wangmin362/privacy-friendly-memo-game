@@ -7,9 +7,16 @@ public class Play extends Base {
   private static final String[] words = {"苹果", "小狗", "足球", "香蕉", "汽车", "雨伞", "小鱼",
       "西瓜", "蝴蝶", "闹钟", "太阳", "桃子"};
   private Round game;
-  void open() {
-    game = new Round(4, false);
+  final int[] counts = {4, 6, 8, 12, 16};
+  int level;
+  void start(int n, boolean duo) {
+    level = n;
+    game = new Round(counts[level], duo);
+    getPreferences(0).edit().putInt("level", level).apply();
     draw();
+  }
+  void open() {
+    start(getPreferences(0).getInt("level", 0), false);
     say("guide");
   }
   String turn() {
@@ -19,14 +26,17 @@ public class Play extends Base {
     page.removeAllViews();
     LinearLayout nav = bar(true);
     put(page, nav, 1);
-    key(nav, game.duo ? "双人玩" : "单人玩", 22, game.duo ? gold : 0xffffffff, -1);
+    if (game.done())
+      key(nav, level == 4 ? "从头开始" : "下一关", 22, gold, -20);
+    else
+      key(nav, game.duo ? "双人玩" : "单人玩", 22, game.duo ? gold : 0xffffffff, -1);
     key(nav, "再听一次", 22, 0xffffffff, -2);
-    key(nav, game.done() ? "再玩一局" : "换一局", 22, teal, -3);
+    key(nav, game.done() ? "再玩一次" : "换一局", 22, teal, -3);
     String text = game.duo ? turn() + "翻牌　双方配对数 " + game.score[0] + " 比 " + game.score[1]
                            : "翻开两张一样的图案";
     if (game.done())
       text = game.duo ? "配齐了！　" + game.score[0] + " 比 " + game.score[1] : "全部找到了！";
-    status(text);
+    status("第" + (level + 1) + "关　" + text);
     int cols = game.count == 4 ? 2 : game.count == 6 ? 3 : 4;
     int rows = game.count / cols;
     if (!wide() && rows < cols) {
@@ -51,8 +61,7 @@ public class Play extends Base {
     }
     LinearLayout bottom = bar(true);
     put(page, bottom, 1);
-    for (int n : new int[] {4, 6, 8, 12, 16})
-      key(bottom, n + " 张", 21, game.count == n ? teal : 0xffffffff, -n);
+    for (int n : counts) key(bottom, n + " 张", 21, game.count == n ? teal : 0xffffffff, -n);
   }
   void act(int i) {
     if (i == -2) {
@@ -62,24 +71,26 @@ public class Play extends Base {
     if (i < 0) {
       if (i == -game.count)
         return;
-      game = new Round(i <= -4 ? -i : game.count, i == -1 ? !game.duo : game.duo);
-      draw();
-      say(i == -1 ? (game.duo ? "two" : "solo") : "more");
+      int n = level;
+      if (i == -20)
+        n = (level + 1) % counts.length;
+      else if (i <= -4)
+        for (int j = 0; j < counts.length; j++)
+          if (counts[j] == -i)
+            n = j;
+      start(n, i == -1 ? !game.duo : game.duo);
+      if (i == -1 && game.duo)
+        say("two");
+      else
+        stop();
       return;
     }
     if (!game.flip(i))
       return;
     draw();
-    String word = "t" + game.face(i);
-    if (game.first >= 0)
-      say(word);
-    else if (game.done())
-      say(word, "done");
-    else if (game.missA < 0)
-      say(word, "pair");
-    else if (game.duo)
-      say(word, "miss", game.turn == 0 ? "first" : "second");
-    else
-      say(word, "miss");
+    if (game.done())
+      say(level == 4 ? "end" : "done");
+    else if (game.duo && game.missA >= 0)
+      say(game.turn == 0 ? "first" : "second");
   }
 }

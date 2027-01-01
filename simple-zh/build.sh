@@ -5,8 +5,8 @@ mkdir -p out
 work=$(mktemp -d out/build.XXXXXXXX)
 jar=$S/share/java/com.android.android-23.jar
 mkdir -p "$work"/{classes,assets,src}
-cp speech/*.mp3 "$work/assets/"
-python3 -c 'import json, pathlib; assert set(json.load(open("prompts.json")))=={p.stem for p in pathlib.Path("speech").glob("*.mp3")}'
+cp spoken/*.mp3 "$work/assets/"
+python3 -c 'import json, pathlib; assert set(json.load(open("prompts.json")))=={p.stem for p in pathlib.Path("spoken").glob("*.mp3")}'
 source ./inputs.sh
 javac --release 8 -encoding UTF-8 -classpath "$jar" -d "$work/classes" Base.java Play.java "$work"/src/*.java
 java -cp "$S/share/java/com.android.dx.jar" com.android.dx.command.Main --dex --output="$work/classes.dex" "$work/classes"
